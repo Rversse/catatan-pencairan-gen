@@ -170,8 +170,8 @@
     }
     .card-account-number { color:#3449c5; overflow-wrap:anywhere; }
     .kind-pill { display:none !important; }
-    .fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:10px; }
-    .payment-card.is-virtual-account .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .fields { display:grid; grid-template-columns:minmax(0,.5fr) repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+    .payment-card.is-virtual-account .fields { grid-template-columns:minmax(0,.5fr) minmax(0,1fr); }
     .field-group { min-width:0; }
     .field-label {
       display:flex; align-items:center; gap:4px; margin-bottom:4px;
@@ -180,6 +180,18 @@
     }
     .description-count { margin-left:auto; flex:0 0 auto; color:#8a94a7; font-size:9px; font-weight:650; }
     .field-entry { min-width:0; position:relative; }
+    .field-control-row { display:flex; align-items:stretch; gap:5px; min-width:0; }
+    .field-control-row .description-input, .field-control-row .amount-input { flex:1 1 auto; width:0; min-width:0; }
+    .field-copy-btn {
+      display:inline-flex; align-items:center; justify-content:center; flex:0 0 32px;
+      width:32px; height:36px; padding:0; border:1px solid #d8def1; border-radius:8px;
+      background:#f7f8ff; color:#394ba9; cursor:pointer;
+      transition:background .15s, border-color .15s, transform .15s;
+    }
+    .field-copy-btn:hover { background:#edf0ff; border-color:#b7c2f5; }
+    .field-copy-btn:active { transform:scale(.96); }
+    .field-copy-btn:focus-visible { outline:2px solid #6c7bea; outline-offset:2px; }
+    .field-copy-btn svg { width:15px; height:15px; display:block; pointer-events:none; }
     .copy-tooltip {
       position:absolute; z-index:5; right:5px; top:-25px; padding:4px 7px;
       border-radius:6px; background:#168552; color:#fff; font-size:10px;
@@ -334,7 +346,7 @@
       <div class="stats">
         <div>
           <h2 id="cardsHeading">Output Pencairan</h2>
-          <p class="subcopy">Deskripsi langsung tercopy otomatis dan bisa edit manual langsung</p>
+          <p class="subcopy">Field bisa diedit langsung. Gunakan ikon copy di samping field untuk menyalin.</p>
           <p id="summaryText">Belum ada hasil Decode.</p>
         </div>
         <div class="stats-actions">
@@ -1194,6 +1206,15 @@
       copyInputBtn.disabled = !decodedSource || sourcePending || cards.length === 0;
     }
 
+    function renderFieldCopyButton(label) {
+      return '<button class="field-copy-btn" type="button" data-action="copy-field" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="8" y="8" width="12" height="13" rx="2"></rect>' +
+          '<path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3"></path>' +
+        '</svg>' +
+      '</button>';
+    }
+
     function renderCards() {
       cardsEl.innerHTML = cards.map(function (card, index) {
         const done = isCardComplete(card);
@@ -1210,7 +1231,10 @@
               '<span class="description-count" data-count-index="' + descriptionIndex + '">' + charCount + '/40</span>' +
             '</label>' +
             '<div class="field-entry">' +
-              '<input class="description-input" id="' + escapeHtml(fieldId) + '" data-role="description" data-description-index="' + descriptionIndex + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + escapeHtml(value || '') + '">' +
+              '<div class="field-control-row">' +
+                '<input class="description-input" id="' + escapeHtml(fieldId) + '" data-role="description" data-description-index="' + descriptionIndex + '" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + escapeHtml(value || '') + '">' +
+                renderFieldCopyButton('Salin Deskripsi ' + (descriptionIndex + 1)) +
+              '</div>' +
               '<span class="copy-tooltip" aria-live="polite">Copied</span>' +
             '</div>' +
           '</div>';
@@ -1219,7 +1243,10 @@
           '<div class="field-group">' +
             '<label class="field-label" for="amount-' + escapeHtml(card.id) + '">Nominal</label>' +
             '<div class="field-entry">' +
-              '<input class="amount-input" id="amount-' + escapeHtml(card.id) + '" data-role="amount" type="text" inputmode="numeric" autocomplete="off" value="' + escapeHtml(formatAmount(card.amount)) + '">' +
+              '<div class="field-control-row">' +
+                '<input class="amount-input" id="amount-' + escapeHtml(card.id) + '" data-role="amount" type="text" inputmode="numeric" autocomplete="off" value="' + escapeHtml(formatAmount(card.amount)) + '">' +
+                renderFieldCopyButton('Salin Nominal') +
+              '</div>' +
               '<span class="copy-tooltip" aria-live="polite">Copied</span>' +
             '</div>' +
           '</div>';
@@ -1227,7 +1254,10 @@
           ? '<div class="field-group">' +
               '<label class="field-label" for="va-' + escapeHtml(card.id) + '">Nomor VA</label>' +
               '<div class="field-entry">' +
-                '<input class="description-input" id="va-' + escapeHtml(card.id) + '" data-role="account-number" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="' + escapeHtml(card.accountNumber || '') + '" placeholder="Nomor VA tidak terbaca">' +
+                '<div class="field-control-row">' +
+                  '<input class="description-input" id="va-' + escapeHtml(card.id) + '" data-role="account-number" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="' + escapeHtml(card.accountNumber || '') + '" placeholder="Nomor VA tidak terbaca">' +
+                  renderFieldCopyButton('Salin Nomor VA') +
+                '</div>' +
                 '<span class="copy-tooltip" aria-live="polite">Copied</span>' +
               '</div>' +
             '</div>'
@@ -1546,12 +1576,13 @@
     });
 
     cardsEl.addEventListener('click', function (event) {
-      const field = event.target.closest('input[data-role="description"], input[data-role="amount"], input[data-role="account-number"]');
+      const copyButton = event.target.closest('button[data-action="copy-field"]');
+      if (!copyButton) return;
+      event.preventDefault();
+      const field = copyButton.closest('.field-entry')?.querySelector('input[data-role]');
       if (!field) return;
       const cardEl = field.closest('[data-card-id]');
-      if (!cardEl || !cards.some(function (item) { return item.id === cardEl.dataset.cardId; })) return;
-
-      field.select();
+      if (!cardEl) return;
       const card = cards.find(function (item) { return item.id === cardEl.dataset.cardId; });
       if (!card) return;
       if (field.dataset.role === 'description') {
