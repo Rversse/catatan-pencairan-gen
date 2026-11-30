@@ -992,11 +992,16 @@
       const fallbackLabel = /^pembayaran\b/i.test(fallbackDetail)
         ? fallbackDetail
         : 'Pembayaran ' + fallbackDetail;
+      const isSecurityPayroll = /^GAJI\s+SECURITY\b/i.test(prefix);
       return {
         category: fallbackLabel,
         title: targetAccount || fallbackLabel,
         isReal: false,
-        descriptions: buildDescriptionFields(fallbackLabel, date)
+        // Security payroll already carries its own service-period date in parentheses.
+        // Do not append the kitchen disbursement date from the header to its transfer description.
+        descriptions: isSecurityPayroll
+          ? distributeDescriptionFields([fallbackLabel])
+          : buildDescriptionFields(fallbackLabel, date)
       };
     }
 
