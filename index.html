@@ -663,6 +663,18 @@
       return ownerName ? ownerName + ' - ' + bank + ' / ' + accountNumber : '';
     }
 
+    // Neutral Arutala accounts may use different banks per kitchen.
+    // Match the full account identity without assuming BNI is the only bank.
+    function isArutalaNeutralAccount(targetAccount) {
+      const normalized = String(targetAccount || '').trim().replace(/\s+/g, ' ');
+      const match = normalized.match(/^(Koperasi Arutala)\s-\s([A-Z][A-Z0-9 ]*)\s\/\s(\d+)$/i);
+      if (!match) return false;
+      const bank = normalizeBankName(match[2]);
+      const accountNumber = match[3];
+      return (bank === 'BNI' && accountNumber === '1985322260') ||
+        (bank === 'BRI' && accountNumber === '010501010432568');
+    }
+
     function normalizeBankName(value) {
       const rawBank = String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
       if (/^(?:BRI|BANK RAKYAT INDONESIA)$/.test(rawBank)) return 'BRI';
@@ -911,7 +923,7 @@
         // Supports both named recipients and ownerless Virtual Account destinations.
         const note = extractOpsHarianNote(source);
         const isVirtualAccount = /(?:^|[ ·])VA(?:$|[ ·])/i.test(source);
-        const isArutalaNeutral = /^Koperasi Arutala\s-\sBNI\s\/\s1985322260$/i.test(targetAccount);
+        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount);
         const cleanNote = note
           .split(' · ')
           .map(function (part) { return part.trim(); })
@@ -952,7 +964,7 @@
       }
 
       if (/^Lain-lain\s*:/i.test(source)) {
-        const isArutalaNeutral = /^Koperasi Arutala\s-\sBNI\s\/\s1985322260$/i.test(targetAccount);
+        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount);
         if (isArutalaNeutral) {
           return {
             category: 'OPS HARIAN',
