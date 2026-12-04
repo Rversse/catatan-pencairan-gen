@@ -663,16 +663,22 @@
       return ownerName ? ownerName + ' - ' + bank + ' / ' + accountNumber : '';
     }
 
-    // Neutral Arutala accounts may use different banks per kitchen.
-    // Match the full account identity without assuming BNI is the only bank.
-    function isArutalaNeutralAccount(targetAccount) {
+    // Neutral Arutala identity is kitchen-aware: the BRI account is mapped
+    // for Cihaur/Sukaraja, while the existing BNI Arutala identity is retained.
+    function isArutalaNeutralAccount(targetAccount, kitchen) {
       const normalized = String(targetAccount || '').trim().replace(/\s+/g, ' ');
       const match = normalized.match(/^(Koperasi Arutala)\s-\s([A-Z][A-Z0-9 ]*)\s\/\s(\d+)$/i);
       if (!match) return false;
+
       const bank = normalizeBankName(match[2]);
       const accountNumber = match[3];
-      return (bank === 'BNI' && accountNumber === '1985322260') ||
-        (bank === 'BRI' && accountNumber === '010501010432568');
+      const kitchenName = String(kitchen || '').trim().toLocaleLowerCase('id-ID');
+      const isCihaurOrSukaraja = kitchenName === 'cihaur' || kitchenName === 'sukaraja';
+
+      if (bank === 'BRI') {
+        return isCihaurOrSukaraja && accountNumber === '010501010432568';
+      }
+      return bank === 'BNI' && accountNumber === '1985322260';
     }
 
     function normalizeBankName(value) {
@@ -923,7 +929,7 @@
         // Supports both named recipients and ownerless Virtual Account destinations.
         const note = extractOpsHarianNote(source);
         const isVirtualAccount = /(?:^|[ ·])VA(?:$|[ ·])/i.test(source);
-        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount);
+        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount, kitchen);
         const cleanNote = note
           .split(' · ')
           .map(function (part) { return part.trim(); })
@@ -964,7 +970,7 @@
       }
 
       if (/^Lain-lain\s*:/i.test(source)) {
-        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount);
+        const isArutalaNeutral = isArutalaNeutralAccount(targetAccount, kitchen);
         if (isArutalaNeutral) {
           return {
             category: 'OPS HARIAN',
