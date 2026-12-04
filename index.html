@@ -715,12 +715,8 @@
 
     function getPrimaryBank(kitchen) {
       const name = String(kitchen || '').trim().toLocaleLowerCase('id-ID');
-      if (name === 'cihaur' || name === 'sukaraja') return 'BRI';
-      if ([
-        'cikondang', 'cipetir', 'kertajadi', 'cisepat', 'campakamulya',
-        'cibaregbeg', 'cimanggu', 'sukaraharja', 'warungbitung'
-      ].includes(name)) return 'BNI';
-      return '';
+      if (!name) return '';
+      return name === 'cihaur' || name === 'sukaraja' ? 'BRI' : 'BNI';
     }
 
     function hasConvertibleDate(cardsToCheck) {
