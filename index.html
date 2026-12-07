@@ -595,7 +595,7 @@
     }
 
     function buildSecurityPayrollDescriptionFields(source) {
-      const dayCountMatch = String(source || '').match(/\bN\s*-\s*(\d+)\s*Hari\b/i);
+      const dayCountMatch = String(source || '').match(/\bN\s*-\s*(\d+)\s*(?:Hari)?\b/i);
       const periodMatch = String(source || '').match(/(\d{1,2}\s*[-–]\s*\d{1,2}\s+(?:Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)\s+\d{4})/i);
       const days = dayCountMatch ? dayCountMatch[1] + ' Hari' : '';
       const label = 'Pembayaran Gaji Security' + (days ? ' ' + days : '');
