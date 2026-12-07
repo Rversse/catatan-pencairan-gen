@@ -867,17 +867,18 @@
 
             if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
               thirdField = candidateThird;
-            } else {
+            } else if (!thirdField) {
               const separatorWord = 'untuk';
               const remaining = MAX_DESCRIPTION_LENGTH - secondField.length;
               if (separatorWord.length <= remaining) {
                 secondField += separatorWord;
                 thirdField = dateText;
-              } else if (!thirdField) {
-                thirdField = 'untuk ' + dateText;
               } else {
-                overflow = true;
+                thirdField = 'untuk ' + dateText;
               }
+            } else {
+              // Do not overwrite existing trailing gas notes in Description 3.
+              overflow = true;
             }
           }
         }
