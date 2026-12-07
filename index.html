@@ -552,10 +552,10 @@
             // plus content cannot fit together.
             let fieldPrefix = '';
             if (hasCustomSeparator && segmentIndex > 0 && chunkIndex === 0) {
-              const separatorWord = separatorText.trim();
+              const separatorSuffix = separatorText.trimEnd();
               const remaining = MAX_DESCRIPTION_LENGTH - fields[fieldIndex - 1].length;
-              if (separatorWord && separatorWord.length <= remaining) {
-                fields[fieldIndex - 1] += separatorWord;
+              if (separatorSuffix && separatorSuffix.length <= remaining) {
+                fields[fieldIndex - 1] += separatorSuffix;
               } else {
                 fieldPrefix = separatorText.trimStart();
               }
@@ -763,7 +763,10 @@
     }
 
     function extractGasProducts(rawDescription) {
-      const firstSegment = String(rawDescription || '').split(' · ')[0].trim();
+      const segments = String(rawDescription || '').split(' · ').map(function (part) {
+        return part.trim();
+      }).filter(Boolean);
+      const firstSegment = segments[0] || '';
       const colonIndex = firstSegment.indexOf(':');
       if (colonIndex < 0 || !/^GAS$/i.test(firstSegment.slice(0, colonIndex).trim())) return [];
 
@@ -771,36 +774,69 @@
       const match = targetText.match(/^(.*?)\s-\s([A-Z][A-Z0-9 ]*)\s\/\s([^\s]+)$/i);
       if (!match) return [];
 
-      // Maker GAS detail uses "account owner / gas description - BANK / account".
+      // Support both Maker layouts:
+      // 1) "account / gas detail - BANK / account"
+      // 2) "account - BANK / account · gas detail"
       const detailsSeparator = match[1].indexOf(' / ');
-      if (detailsSeparator < 0) return [];
+      const embeddedDetails = detailsSeparator >= 0
+        ? match[1].slice(detailsSeparator + 3).trim()
+        : '';
+      const trailingDetails = segments.slice(1).join(' · ');
+      const detailText = [embeddedDetails, trailingDetails].filter(Boolean).join(' · ');
+      if (!detailText) return [];
 
-      return match[1].slice(detailsSeparator + 3)
-        .split(',')
-        .map(function (item) {
-          const detail = item.trim();
-          // Maker's fixed GAS row emits either "Gas 12kg (N tabung)"
-          // or "Gas 50kg (N tabung)". Normalize spacing/case so both
-          // sizes become a consistent description in the generated payment fields.
-          const cylinder = detail.match(/^Gas\s+(12|50)\s*kg\s*\((\d+)\s*(?:tabung|tbg)\)$/i);
-          if (cylinder) return 'Gas ' + cylinder[1] + 'kg (' + cylinder[2] + ' tbg)';
-          return detail.replace(/\btabung\b/gi, 'tbg');
-        })
-        .filter(Boolean);
+      return detailText.split(/\s*[·,]\s*/).map(function (item) {
+        const detail = item.trim();
+        if (!detail) return '';
+
+        const cylinder = detail.match(/^Gas\s+(12|50)\s*kg\s*\((\d+)\s*(?:tabung|tbg)\)$/i);
+        if (cylinder) return cylinder[1] + 'kg (' + cylinder[2] + ' tabung)';
+
+        const countOnly = detail.match(/^Gas\s*,?\s*(\d+)\s*(?:tabung|tbg)$/i) ||
+          detail.match(/^(\d+)\s*(?:tabung|tbg)$/i);
+        if (countOnly) return '(' + countOnly[1] + ' tabung)';
+
+        return detail.replace(/^Gas\s*/i, '').replace(/\btbg\b/gi, 'tabung').trim();
+      }).filter(Boolean);
     }
 
     function buildGasDescriptionFields(products, date) {
-      const items = (products || []).map(function (item) { return String(item || '').trim(); }).filter(Boolean);
-      let label = 'Pembayaran Ops Harian Gas';
+      const items = (products || []).map(function (item) {
+        return String(item || '').trim().replace(/^Gas\s*/i, '');
+      }).filter(Boolean);
+      const label = 'Pembayaran Ops Harian Gas';
+      const gasDetail = items.join(', ');
+      const dateText = hasUsableDate(date) ? formatOutputDate(date) : '';
 
-      // Avoid repeating the word "Gas" when the Maker detail already starts with it.
-      if (items.length && /^Gas(?:\s|$)/i.test(items[0])) {
-        const gasDetail = items.shift().replace(/^Gas\b/i, '').trim();
-        if (gasDetail) label += ' ' + gasDetail;
+      // Keep the category label stable in Description 1. Put cylinder size/count
+      // in Description 2, followed by "untuk" and the date whenever they fit.
+      let secondField = gasDetail;
+      let thirdField = '';
+
+      if (dateText) {
+        if (!secondField) {
+          secondField = 'untuk ' + dateText;
+        } else {
+          const combined = secondField + ' untuk ' + dateText;
+          if (combined.length <= MAX_DESCRIPTION_LENGTH) {
+            secondField = combined;
+          } else {
+            const withSeparator = secondField + ' untuk';
+            if (withSeparator.length <= MAX_DESCRIPTION_LENGTH) {
+              secondField = withSeparator;
+              thirdField = dateText;
+            } else {
+              thirdField = 'untuk ' + dateText;
+            }
+          }
+        }
       }
 
-      const dateText = hasUsableDate(date) ? formatOutputDate(date) : '';
-      return distributeDescriptionFields([label].concat(items, dateText ? [dateText] : []));
+      if (secondField.length > MAX_DESCRIPTION_LENGTH || thirdField.length > MAX_DESCRIPTION_LENGTH) {
+        descriptionOverflowWarnings.push('Deskripsi GAS melebihi batas 40 karakter per field. Periksa detail gas pada sumber transaksi.');
+      }
+
+      return [label, secondField, thirdField];
     }
 
     // OPS HARIAN notes are free-form descriptions, so normalize only this category.
@@ -957,13 +993,13 @@
       }
 
       if (/^GAS\s*:/i.test(source)) {
-        const label = 'Pembayaran Gas';
+        const label = 'Pembayaran Ops Harian Gas';
         const gasProducts = extractGasProducts(source);
         return {
           category: label,
           title: targetAccount || label,
           isReal: false,
-          descriptions: gasProducts.length ? buildGasDescriptionFields(gasProducts, date) : buildDescriptionFields(label, date)
+          descriptions: buildGasDescriptionFields(gasProducts, date)
         };
       }
 
