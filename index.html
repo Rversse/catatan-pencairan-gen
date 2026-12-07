@@ -1091,6 +1091,12 @@
           ? String(edit.accountNumber || '')
           : parsedAccountNumber;
         const primaryBank = getPrimaryBank(kitchen);
+        const isSecondaryBank = Boolean(primaryBank && bank && bank !== primaryBank);
+        const outputDescriptions = isSecondaryBank
+          ? descriptions.map(function (description) {
+              return String(description || '').replace(/,\\s*/g, ' ').replace(/\\s+/g, ' ').trim();
+            })
+          : descriptions;
         parsedCards.push({
           id: cardId,
           sourceLineNo: index + 1,
@@ -1100,12 +1106,12 @@
           title: isVirtualAccount ? 'Virtual Account' : (details.title || details.category),
           bank: bank,
           accountNumber: accountNumber,
-          isSecondaryBank: Boolean(primaryBank && bank && bank !== primaryBank),
+          isSecondaryBank: isSecondaryBank,
           isVirtualAccount: isVirtualAccount,
           isB3: Boolean(details.isB3),
           isNeutral: Boolean(details.isNeutral),
           isReal: details.isReal,
-          descriptions: descriptions,
+          descriptions: outputDescriptions,
           amount: Object.prototype.hasOwnProperty.call(edit, 'amount') ? digitsOnly(edit.amount) : amount
         });
       });
