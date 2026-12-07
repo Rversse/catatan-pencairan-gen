@@ -804,39 +804,17 @@
       const items = (products || []).map(function (item) {
         return String(item || '').trim().replace(/^Gas\s*/i, '');
       }).filter(Boolean);
-      const label = 'Pembayaran Ops Harian Gas';
       const gasDetail = items.join(', ');
+      const paymentLabel = gasDetail ? 'Pembayaran Gas ' + gasDetail : 'Pembayaran Gas';
       const dateText = hasUsableDate(date) ? formatOutputDate(date) : '';
 
-      // Keep the category label stable in Description 1. Put cylinder size/count
-      // in Description 2, followed by "untuk" and the date whenever they fit.
-      let secondField = gasDetail;
-      let thirdField = '';
-
-      if (dateText) {
-        if (!secondField) {
-          secondField = 'untuk ' + dateText;
-        } else {
-          const combined = secondField + ' untuk ' + dateText;
-          if (combined.length <= MAX_DESCRIPTION_LENGTH) {
-            secondField = combined;
-          } else {
-            const withSeparator = secondField + ' untuk';
-            if (withSeparator.length <= MAX_DESCRIPTION_LENGTH) {
-              secondField = withSeparator;
-              thirdField = dateText;
-            } else {
-              thirdField = 'untuk ' + dateText;
-            }
-          }
-        }
-      }
-
-      if (secondField.length > MAX_DESCRIPTION_LENGTH || thirdField.length > MAX_DESCRIPTION_LENGTH) {
-        descriptionOverflowWarnings.push('Deskripsi GAS melebihi batas 40 karakter per field. Periksa detail gas pada sumber transaksi.');
-      }
-
-      return [label, secondField, thirdField];
+      // GAS is a standalone Maker category, not OPS HARIAN.
+      // Keep the payment label and cylinder detail together where possible,
+      // then append the date using "untuk" within the 40-character field limit.
+      return distributeDescriptionFields(
+        dateText ? [paymentLabel, dateText] : [paymentLabel],
+        ' untuk '
+      );
     }
 
     // OPS HARIAN notes are free-form descriptions, so normalize only this category.
@@ -993,7 +971,7 @@
       }
 
       if (/^GAS\s*:/i.test(source)) {
-        const label = 'Pembayaran Ops Harian Gas';
+        const label = 'Pembayaran Gas';
         const gasProducts = extractGasProducts(source);
         return {
           category: label,
