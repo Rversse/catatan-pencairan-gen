@@ -519,6 +519,7 @@
     function distributeDescriptionFields(segments, segmentSeparator) {
       const fields = ['', '', ''];
       const separatorText = segmentSeparator || ', ';
+      const hasCustomSeparator = Boolean(segmentSeparator);
       let fieldIndex = 0;
       let overflow = false;
 
@@ -546,7 +547,12 @@
               overflow = true;
               return;
             }
-            fields[fieldIndex] = chunk;
+            // Preserve an explicitly requested separator when the next segment
+            // has to continue in a new field because the current field is full.
+            const fieldPrefix = hasCustomSeparator && segmentIndex > 0 && chunkIndex === 0
+              ? separatorText.trimStart()
+              : '';
+            fields[fieldIndex] = fieldPrefix + chunk;
           }
 
           if (chunk.length > MAX_DESCRIPTION_LENGTH) overflow = true;
@@ -834,7 +840,9 @@
             return;
           }
 
-          const candidateThird = thirdField ? thirdField + separator + part : part;
+          const isDatePart = Boolean(dateText) && partIndex === detailParts.length - 1;
+          const thirdFieldPrefix = isDatePart && !thirdField ? 'untuk ' : '';
+          const candidateThird = thirdField ? thirdField + separator + part : thirdFieldPrefix + part;
           if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
             thirdField = candidateThird;
             return;
