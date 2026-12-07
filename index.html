@@ -547,11 +547,19 @@
               overflow = true;
               return;
             }
-            // Preserve an explicitly requested separator when the next segment
-            // has to continue in a new field because the current field is full.
-            const fieldPrefix = hasCustomSeparator && segmentIndex > 0 && chunkIndex === 0
-              ? separatorText.trimStart()
-              : '';
+            // Use spare capacity in the previous field for the separator itself.
+            // Move only the date/content to the next field when the full separator
+            // plus content cannot fit together.
+            let fieldPrefix = '';
+            if (hasCustomSeparator && segmentIndex > 0 && chunkIndex === 0) {
+              const separatorWord = separatorText.trim();
+              const remaining = MAX_DESCRIPTION_LENGTH - fields[fieldIndex - 1].length;
+              if (separatorWord && separatorWord.length <= remaining) {
+                fields[fieldIndex - 1] += separatorWord;
+              } else {
+                fieldPrefix = separatorText.trimStart();
+              }
+            }
             fields[fieldIndex] = fieldPrefix + chunk;
           }
 
@@ -817,46 +825,62 @@
 
       if (sized || countOnly) {
         const sizeText = sized ? sized[1].replace(/\s+/g, '') + ' ' : '';
-        const quantityText = (sized || countOnly)[2] + ' tabung';
+        const quantityText = (sized || countOnly)[sized ? 2 : 1] + ' tabung';
         const gasDetail = 'Gas ' + sizeText + '(' + quantityText + ')';
-        const trailingDetail = String((sized || countOnly)[3] || '').trim().replace(/^,\s*/, '');
+        const trailingDetail = String((sized || countOnly)[sized ? 3 : 2] || '').trim().replace(/^,\s*/, '');
         const detailParts = trailingDetail
           ? trailingDetail.split(/\s*,\s*/).map(function (part) { return part.trim(); }).filter(Boolean)
           : [];
-        if (dateText) detailParts.push(dateText);
 
-        // Keep the gas size + "(N tabung)" together in Description 2.
-        // Then fill the remaining 40-character space with following details;
-        // anything that does not fit continues in Description 3.
+        // Keep the cylinder size and quantity together in Description 2.
+        // Additional notes fill remaining space before the date is appended.
         let secondField = gasDetail;
         let thirdField = '';
         let overflow = false;
 
-        detailParts.forEach(function (part, partIndex) {
-          const separator = dateText && partIndex === detailParts.length - 1 ? ' untuk ' : ', ';
-          const candidateSecond = secondField ? secondField + separator + part : part;
+        detailParts.forEach(function (part) {
+          const separator = ', ';
+          const candidateSecond = secondField + separator + part;
           if (!thirdField && candidateSecond.length <= MAX_DESCRIPTION_LENGTH) {
             secondField = candidateSecond;
             return;
           }
 
-          const isDatePart = Boolean(dateText) && partIndex === detailParts.length - 1;
-          const thirdFieldPrefix = isDatePart && !thirdField ? 'untuk ' : '';
-          const candidateThird = thirdField ? thirdField + separator + part : thirdFieldPrefix + part;
+          const candidateThird = thirdField ? thirdField + separator + part : part;
           if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
             thirdField = candidateThird;
             return;
           }
 
-          const remaining = MAX_DESCRIPTION_LENGTH - (thirdField ? thirdField.length + separator.length : 0);
-          if (remaining > 0) {
-            const words = splitTextAtLimit(part, remaining);
-            if (words.length) {
-              thirdField = thirdField ? thirdField + separator + words[0] : words[0];
-            }
-          }
           overflow = true;
         });
+
+        if (dateText) {
+          const dateSeparator = ' untuk ';
+          const candidateSecond = secondField + dateSeparator + dateText;
+          if (!thirdField && candidateSecond.length <= MAX_DESCRIPTION_LENGTH) {
+            secondField = candidateSecond;
+          } else {
+            const candidateThird = thirdField
+              ? thirdField + dateSeparator + dateText
+              : 'untuk ' + dateText;
+
+            if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
+              thirdField = candidateThird;
+            } else {
+              const separatorWord = 'untuk';
+              const remaining = MAX_DESCRIPTION_LENGTH - secondField.length;
+              if (separatorWord.length <= remaining) {
+                secondField += separatorWord;
+                thirdField = dateText;
+              } else if (!thirdField) {
+                thirdField = 'untuk ' + dateText;
+              } else {
+                overflow = true;
+              }
+            }
+          }
+        }
 
         if (overflow) {
           descriptionOverflowWarnings.push('Catatan tambahan GAS melebihi kapasitas Deskripsi 3 (maksimal 40 karakter). Periksa sumber transaksi.');
