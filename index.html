@@ -904,10 +904,10 @@
             if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
               thirdField = candidateThird;
             } else if (!thirdField) {
-              const separatorWord = 'untuk';
+              const separatorSuffix = ' untuk';
               const remaining = MAX_DESCRIPTION_LENGTH - secondField.length;
-              if (separatorWord.length <= remaining) {
-                secondField += separatorWord;
+              if (separatorSuffix.length <= remaining) {
+                secondField += separatorSuffix;
                 thirdField = dateText;
               } else {
                 thirdField = 'untuk ' + dateText;
