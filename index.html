@@ -1094,7 +1094,7 @@
         const isSecondaryBank = Boolean(primaryBank && bank && bank !== primaryBank);
         const outputDescriptions = isSecondaryBank
           ? descriptions.map(function (description) {
-              return String(description || '').replace(/,\\s*/g, ' ').replace(/\\s+/g, ' ').trim();
+              return String(description || '').replace(/,\s*/g, ' ').replace(/\s+/g, ' ').trim();
             })
           : descriptions;
         parsedCards.push({
