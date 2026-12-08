@@ -870,25 +870,25 @@
         });
 
         if (dateText) {
-          const dateSeparator = ' untuk ';
+          const dateSeparator = ' ';
           const candidateSecond = secondField + dateSeparator + dateText;
           if (!thirdField && candidateSecond.length <= MAX_DESCRIPTION_LENGTH) {
             secondField = candidateSecond;
           } else {
             const candidateThird = thirdField
               ? thirdField + dateSeparator + dateText
-              : 'untuk ' + dateText;
+              : ' ' + dateText;
 
             if (candidateThird.length <= MAX_DESCRIPTION_LENGTH) {
               thirdField = candidateThird;
             } else if (!thirdField) {
-              const separatorSuffix = ' untuk';
+              const separatorSuffix = ' ';
               const remaining = MAX_DESCRIPTION_LENGTH - secondField.length;
               if (separatorSuffix.length <= remaining) {
                 secondField += separatorSuffix;
                 thirdField = dateText;
               } else {
-                thirdField = 'untuk ' + dateText;
+                thirdField = ' ' + dateText;
               }
             } else {
               // Do not overwrite existing trailing gas notes in Description 3.
@@ -904,7 +904,7 @@
         return ['Pembayaran', secondField, thirdField];
       }
 
-      return buildDescriptionFields('Pembayaran ' + normalized, date, ' untuk ');
+      return buildDescriptionFields('Pembayaran ' + normalized, date, ' ');
     }
 
     function formatOpsHarianDetail(value) {
@@ -1003,7 +1003,7 @@
           : 'Pembayaran Ops Harian';
         const descriptions = !isVirtualAccount && isGasNote
           ? buildOpsHarianGasDescriptionFields(cleanNote, date)
-          : buildDescriptionFields(descriptionLabel, date, ' untuk ');
+          : buildDescriptionFields(descriptionLabel, date, ' ');
         return {
           category: isVirtualAccount ? 'Virtual Account' : 'OPS HARIAN',
           title: isVirtualAccount ? 'Virtual Account' : targetAccount || 'OPS HARIAN',
