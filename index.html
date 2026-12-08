@@ -589,7 +589,7 @@
       }).filter(Boolean);
       const label = items.length ? 'Pembayaran ' + joinNatural(items) : 'Pembayaran Bahan Baku';
       const dateText = hasUsableDate(date) ? formatOutputDate(date) : '';
-      return distributeDescriptionFields(dateText ? [label, dateText] : [label], ' untuk ');
+      return distributeDescriptionFields(dateText ? [label, dateText] : [label], ' ');
     }
 
     function buildCombinedDescriptionFields(items, date) {
@@ -810,10 +810,10 @@
 
       // GAS is a standalone Maker category, not OPS HARIAN.
       // Keep the payment label and cylinder detail together where possible,
-      // then append the date using "untuk" within the 40-character field limit.
+      // then append the date with a space within the 40-character field limit.
       return distributeDescriptionFields(
         dateText ? [paymentLabel, dateText] : [paymentLabel],
-        ' untuk '
+        ' '
       );
     }
 
@@ -966,7 +966,7 @@
           isReal: false,
           descriptions: products.length
             ? buildProductDescriptionFields(products, date)
-            : buildDescriptionFields(label, date, ' untuk ')
+            : buildDescriptionFields(label, date, ' ')
         };
       }
 
