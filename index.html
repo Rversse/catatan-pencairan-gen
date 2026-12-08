@@ -901,7 +901,7 @@
           descriptionOverflowWarnings.push('Catatan tambahan GAS melebihi kapasitas Deskripsi 3 (maksimal 40 karakter). Periksa sumber transaksi.');
         }
 
-        return ['Pembayaran Ops Harian', secondField, thirdField];
+        return ['Pembayaran', secondField, thirdField];
       }
 
       return buildDescriptionFields('Pembayaran Ops Harian ' + normalized, date, ' untuk ');
@@ -999,7 +999,7 @@
           ? cleanNote
           : formatGasOpsHarianDetail(cleanNote) || formatOpsHarianDetail(cleanNote);
         const descriptionLabel = descriptionDetail
-          ? 'Pembayaran Ops Harian ' + descriptionDetail
+          ? 'Pembayaran ' + descriptionDetail
           : 'Pembayaran Ops Harian';
         const descriptions = !isVirtualAccount && isGasNote
           ? buildOpsHarianGasDescriptionFields(cleanNote, date)
